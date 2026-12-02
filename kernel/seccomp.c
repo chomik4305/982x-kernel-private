@@ -467,7 +467,7 @@ static long seccomp_attach_filter(unsigned int flags,
 
 		ret = seccomp_can_sync_threads();
 		if (ret)
-			return ret;
+			return flags & SECCOMP_FILTER_FLAG_TSYNC_ESRCH ? -ESRCH : ret;
 	}
 
 	/* Set log flag, if present. */
