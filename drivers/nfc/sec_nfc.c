@@ -87,6 +87,7 @@ struct sec_nfc_info {
 	struct wake_lock nfc_wake_lock;
 	bool clk_ctl;
 	bool clk_state;
+	bool irq_wake_enabled;
 	struct platform_device *pdev;
 };
 
@@ -507,6 +508,24 @@ void sec_nfc_clk_ctl_disable(struct sec_nfc_info *info)
 	info->clk_ctl = false;
 }
 
+static void sec_nfc_set_irq_wake(struct sec_nfc_info *info, bool enabled)
+{
+	int irq = info->i2c_info.i2c_dev->irq;
+	int ret;
+
+	if (info->irq_wake_enabled == enabled)
+		return;
+
+	ret = irq_set_irq_wake(irq, enabled);
+	if (ret) {
+		dev_warn(info->dev, "failed to set IRQ %d wake to %d: %d\n",
+			 irq, enabled, ret);
+		return;
+	}
+
+	info->irq_wake_enabled = enabled;
+}
+
 static void sec_nfc_set_mode(struct sec_nfc_info *info,
 					enum sec_nfc_mode mode)
 {
@@ -514,6 +533,7 @@ static void sec_nfc_set_mode(struct sec_nfc_info *info,
 
 	/* intfo lock is aleady gotten before calling this function */
 	if (info->mode == mode) {
+		sec_nfc_set_irq_wake(info, mode != SEC_NFC_MODE_OFF);
 		NFC_LOG_DBG("power mode is already %d", mode);
 		return;
 	}
@@ -538,11 +558,11 @@ static void sec_nfc_set_mode(struct sec_nfc_info *info,
 		msleep(SEC_NFC_VEN_WAIT_TIME);
 		gpio_set_value(pdata->ven, SEC_NFC_PW_ON);
 		sec_nfc_clk_ctl_enable(info);
-		enable_irq_wake(info->i2c_info.i2c_dev->irq);
+		sec_nfc_set_irq_wake(info, true);
 		msleep(SEC_NFC_VEN_WAIT_TIME/2);
 	} else {
 		sec_nfc_clk_ctl_disable(info);
-		disable_irq_wake(info->i2c_info.i2c_dev->irq);
+		sec_nfc_set_irq_wake(info, false);
 	}
 
 	if (wake_lock_active(&info->nfc_wake_lock))
@@ -613,14 +633,14 @@ static long sec_nfc_ioctl(struct file *file, unsigned int cmd,
 			sec_nfc_clk_ctl_enable(info);
 			msleep(20);
 			gpio_set_value(pdata->firm, SEC_NFC_FW_ON);
-			enable_irq_wake(info->i2c_info.i2c_dev->irq);
+			sec_nfc_set_irq_wake(info, true);
 		} else if (new == SEC_NFC_NPT_CMD_OFF) {
 			NFC_LOG_INFO("NPT: NFC OFF mode NPT - Turn off VEN.\n");
 			info->mode = SEC_NFC_MODE_OFF;
 			gpio_set_value(pdata->firm, SEC_NFC_FW_OFF);
 			gpio_set_value(pdata->ven, SEC_NFC_PW_OFF);
 			sec_nfc_clk_ctl_disable(info);
-			disable_irq_wake(info->i2c_info.i2c_dev->irq);
+			sec_nfc_set_irq_wake(info, false);
 		}
 		break;
 // [END] NPT
