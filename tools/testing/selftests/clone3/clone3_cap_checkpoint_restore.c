@@ -142,11 +142,6 @@ TEST(clone3_cap_checkpoint_restore)
 	int ret = 0;
 	pid_t set_tid[1];
 
-	test_clone3_supported();
-
-	EXPECT_EQ(getuid(), 0)
-		XFAIL(return, "Skipping all tests as non-root\n");
-
 	memset(&set_tid, 0, sizeof(set_tid));
 
 	/* Find the current active PID */
@@ -179,4 +174,11 @@ TEST(clone3_cap_checkpoint_restore)
 	ASSERT_EQ(test_clone3_set_tid(_metadata, set_tid, 1), 0);
 }
 
-TEST_HARNESS_MAIN
+int main(int argc, char **argv)
+{
+	if (getuid() != 0)
+		ksft_exit_skip("This test requires root\n");
+
+	test_clone3_supported();
+	return test_harness_run(argc, argv);
+}

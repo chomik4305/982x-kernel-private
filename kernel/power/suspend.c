@@ -384,7 +384,7 @@ static int suspend_prepare(suspend_state_t state)
 
 #ifndef CONFIG_SUSPEND_SKIP_SYNC
 	trace_suspend_resume(TPS("sync_filesystems"), 0, true);
-	dbg_snapshot_suspend("sync_filesystems", sys_sync, NULL, state, DSS_FLAG_IN);
+	dbg_snapshot_suspend("sync_filesystems", ksys_sync, NULL, state, DSS_FLAG_IN);
 	pr_info("Syncing filesystems ... ");
 	if (intr_sync(NULL)) {
 		printk("canceled.\n");
@@ -393,7 +393,7 @@ static int suspend_prepare(suspend_state_t state)
 		goto Finish;
 	}
 	pr_cont("done.\n");
-	dbg_snapshot_suspend("sync_filesystems", sys_sync, NULL, state, DSS_FLAG_OUT);
+	dbg_snapshot_suspend("sync_filesystems", ksys_sync, NULL, state, DSS_FLAG_OUT);
 	trace_suspend_resume(TPS("sync_filesystems"), 0, false);
 #endif
 
