@@ -1260,6 +1260,11 @@ $(sort $(vmlinux-deps)): $(vmlinux-dirs) ;
 # make menuconfig etc.
 # Error messages still appears in the original language
 
+# ReSukiSU uses generated headers from init and SELinux.
+ifeq ($(CONFIG_KSU_SUKI)$(CONFIG_KSU),yy)
+drivers: init security
+endif
+
 PHONY += $(vmlinux-dirs)
 $(vmlinux-dirs): prepare scripts
 	$(Q)$(MAKE) $(build)=$@

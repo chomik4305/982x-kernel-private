@@ -15,8 +15,7 @@ config KSU_SUKI
 
 choice
 	prompt "Hook method"
-	optional
-	depends on KSU_SUKI
+	depends on KSU = y && !KSU_SUSFS
 	default KSU_MANUAL_HOOK
 	help
 	  Select which hook method to use.
